@@ -85,24 +85,12 @@ CHARACTER_STAGES = {
 }
 
 STAGE_UP_LINES = {
-    "三月七": {
-        2: "嘿嘿，跟你熟起来啦～以后多来找咱玩！",
-        3: "你已经是咱的朋友啦，有事尽管说！",
-        4: "咱越来越喜欢跟你聊天了～",
-        5: "不管发生什么，咱都会一直陪着你哦！",
-    },
-    "流萤": {
-        2: "我记住你了……以后也一起加油吧。",
-        3: "能成为你的朋友，我很开心。",
-        4: "和你在一起，让我很安心……",
-        5: "我会像萤火一样，永远为你照亮。",
-    },
-    "卡芙卡": {
-        2: "呵……我开始记住你了呢。",
-        3: "你似乎，对我越来越感兴趣了？",
-        4: "想知道什么，我都只告诉你一个人。",
-        5: "你我的相遇，早已写在命运的琴弦上了……",
-    },
+    "三月七": {2: "嘿嘿，跟你熟起来啦～以后多来找咱玩！", 3: "你已经是咱的朋友啦，有事尽管说！",
+               4: "咱越来越喜欢跟你聊天了～", 5: "不管发生什么，咱都会一直陪着你哦！"},
+    "流萤": {2: "我记住你了……以后也一起加油吧。", 3: "能成为你的朋友，我很开心。", 4: "和你在一起，让我很安心……",
+             5: "我会像萤火一样，永远为你照亮。"},
+    "卡芙卡": {2: "呵……我开始记住你了呢。", 3: "你似乎，对我越来越感兴趣了？", 4: "想知道什么，我都只告诉你一个人。",
+               5: "你我的相遇，早已写在命运的琴弦上了……"},
 }
 
 DEFAULT_PERSONALITY = {
@@ -115,16 +103,14 @@ DEFAULT_PERSONALITY = {
 def load_companion_data(char_name):
     file_path = os.path.join(COMPANION_DIR, f"{char_name}.json")
     if os.path.exists(file_path):
-        with open(file_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+        with open(file_path, "r", encoding="utf-8") as f: return json.load(f)
     return {"affection": 0, "personality": DEFAULT_PERSONALITY.get(char_name, "默认性格")}
 
 
 def save_companion_data(char_name, affection, personality):
     file_path = os.path.join(COMPANION_DIR, f"{char_name}.json")
     data = {"affection": affection, "personality": personality}
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
+    with open(file_path, "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False, indent=4)
 
 
 # ================= 3. 策划模式数据结构校验 =================
@@ -226,7 +212,9 @@ def get_all_character_names() -> str:
 @tool
 def generate_character_signature_light_cone(character_name: str, rarity: int, design_desc: str = "无特殊要求") -> str:
     """【策划模式】根据角色名和星级，自动查库分析机制，生成专属光锥配表。"""
-    target_path = None; target_skills = None; real_name = character_name
+    target_path = None;
+    target_skills = None;
+    real_name = character_name
     try:
         with open(DATA_PATH, "r", encoding="utf-8") as f:
             chars = json.load(f)
@@ -234,7 +222,10 @@ def generate_character_signature_light_cone(character_name: str, rarity: int, de
         for char in chars:
             db_name = char.get("name", "")
             if clean_query == db_name.replace("·", "").replace(" ", "").strip():
-                target_path = char.get("path_cn"); target_skills = char.get("skills", ""); real_name = db_name; break
+                target_path = char.get("path_cn");
+                target_skills = char.get("skills", "");
+                real_name = db_name;
+                break
     except Exception as e:
         return f"❌ 读取角色库失败：{e}"
     if not target_path: return f"❌ 未找到角色 {character_name}，请确认名字。"
@@ -246,16 +237,19 @@ def generate_character_signature_light_cone(character_name: str, rarity: int, de
                        "欢愉": "生命 846，攻击 582，防御 396"}
     base_stats_rule = PATH_BASE_STATS.get(target_path, "生命 952，攻击 476，防御 463")
 
+    # 强化 Prompt，给出严格示例
     prompt = f"""
     你是一个资深的《崩坏：星穹铁道》数值策划。请为角色【{real_name}】设计一个 {rarity} 星专属光锥。
     【角色命途】：{target_path}
     【角色技能机制】：{target_skills[:1000]}
     【额外需求】：{design_desc}
     【面板规范】：{base_stats_rule}。
+
     【🚨 绝对强制的生成规则 🚨】
-    1. 严格输出纯 JSON，不要任何 Markdown 代码块。
+    1. 严格输出纯 JSON，不要任何 Markdown 代码块，不要前后废话。
     2. 包含字段：light_cone_id, name, rarity, path, base_stats(hp/atk/def), passive_desc, passive_values, status。
-    3. 【最重要的一条】：在生成 `passive_desc`（被动描述）时，**绝对禁止**出现 `#1[i]` 这种占位符！把具体数字写进去！
+    3. 在生成 `passive_desc`（被动描述）时，**绝对禁止**出现 `#1[i]` 这种占位符！把具体数字写进去！
+    4. 【最重要】`passive_values` 必须是一个【纯数字组成的列表（Array）】，例如 [0.36, 0.24, 0.48, 2.0, 1.0]。绝对禁止使用字典（Object）、字符串或带百分号的格式！
     """
     try:
         llm = ChatOpenAI(model="deepseek-chat", api_key=os.environ.get("DEEPSEEK_API_KEY"),
@@ -263,6 +257,30 @@ def generate_character_signature_light_cone(character_name: str, rarity: int, de
         response = llm.invoke(prompt)
         result_text = response.content.strip().replace("```json", "").replace("```", "").strip()
         config_data = json.loads(result_text)
+
+        # 🚨 终极防线：强制清洗 passive_values
+        if "passive_values" in config_data:
+            vals = config_data["passive_values"]
+            if isinstance(vals, dict):
+                config_data["passive_values"] = list(vals.values())
+            elif isinstance(vals, str):
+                try:
+                    nums = re.findall(r"[-+]?\d*\.\d+|\d+", vals)
+                    config_data["passive_values"] = [float(n) for n in nums]
+                except:
+                    config_data["passive_values"] = [0.0, 0.0, 0.0, 0.0, 0.0]
+            try:
+                clean_vals = []
+                for v in config_data["passive_values"]:
+                    if isinstance(v, (int, float)):
+                        clean_vals.append(float(v))
+                    elif isinstance(v, str):
+                        v_str = str(v).replace("%", "")
+                        clean_vals.append(float(v_str) / 100 if "%" in v_str else float(v_str))
+                config_data["passive_values"] = clean_vals
+            except:
+                pass
+
         validated_config = LightConeConfig(**config_data)
         return f"生成的光锥配表数据如下：\n光锥名称: {validated_config.name}\n星级: {validated_config.rarity}\n命途: {validated_config.path}\n生命: {validated_config.base_stats.hp}\n攻击: {validated_config.base_stats.atk}\n防御: {validated_config.base_stats.def_}\n效果: {validated_config.passive_desc}\n数值: {validated_config.passive_values}"
     except Exception as e:
@@ -312,23 +330,18 @@ st.set_page_config(page_title="星铁 AI 助手", page_icon="🚂", layout="wide
 with st.sidebar:
     st.header("⚙️ 模式切换")
     mode = st.radio("选择当前视角", ["玩家模式 (NPC互动)", "策划模式 (研发提效)"])
-
     st.divider()
 
     if mode == "玩家模式 (NPC互动)":
         st.header("💖 AI 伴侣系统")
-
         companion_list = ["三月七", "流萤", "卡芙卡"]
         selected_ai = st.selectbox("选择互动角色:", companion_list)
-
         companion_data = load_companion_data(selected_ai)
-
         AI_TIPS = {
             "三月七": "多夸她拍照好看、喜欢可爱的东西。送她相机配件。",
             "流萤": "跟她聊生命的意义、喜欢吃什么（橡木蛋糕卷）。",
             "卡芙卡": "顺从她的掌控欲，说些刺激、反叛的话，或者夸她漂亮。"
         }
-
         st.subheader(f"💖 {selected_ai} 的好感度")
         stage = get_affection_stage(companion_data["affection"])
         st.progress(companion_data["affection"] / 100.0,
@@ -381,8 +394,6 @@ else:
     st.title("🛠️ 星铁 AI 策划研发助手")
 
 current_messages = load_chat(st.session_state.current_chat_id)
-
-# 🚨 按当前角色过滤显示，切换角色后只显示该角色的对话
 if mode == "玩家模式 (NPC互动)":
     display_messages = [m for m in current_messages if m.get("character") == selected_ai]
 else:
@@ -392,21 +403,17 @@ for msg in display_messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-# 🚨 升阶段提示（rerun 后仍显示一次）
 if st.session_state.get("stage_up_notice"):
     st.toast(st.session_state.pop("stage_up_notice"))
 
 # ================= 8. 流式输出 =================
 if prompt := st.chat_input("输入你的问题..."):
-    current_messages.append({
-        "role": "user", "content": prompt,
-        "character": selected_ai if mode == "玩家模式 (NPC互动)" else "策划"
-    })
+    current_messages.append(
+        {"role": "user", "content": prompt, "character": selected_ai if mode == "玩家模式 (NPC互动)" else "策划"})
     save_chat(st.session_state.current_chat_id, current_messages)
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 🚨 动态好感度计算
     aff_change = 0
     if mode == "玩家模式 (NPC互动)":
         if selected_ai == "三月七":
@@ -431,17 +438,16 @@ if prompt := st.chat_input("输入你的问题..."):
             save_companion_data(selected_ai, companion_data["affection"], companion_data["personality"])
             new_stage = get_affection_stage(companion_data["affection"])
             if new_stage != old_stage:
-                st.session_state.stage_up_notice = STAGE_UP_LINES[selected_ai].get(
-                    new_stage, f"（{STAGE_NAMES[new_stage]}阶段）")
+                st.session_state.stage_up_notice = STAGE_UP_LINES[selected_ai].get(new_stage,
+                                                                                   f"（{STAGE_NAMES[new_stage]}阶段）")
 
     with st.chat_message("assistant"):
         response_placeholder = st.empty()
         full_response = ""
         try:
             if mode == "玩家模式 (NPC互动)":
-                # 🚨 只取当前角色的历史，避免新角色继承旧角色上下文
-                history = [{"role": m["role"], "content": m["content"]}
-                           for m in current_messages if m.get("character") == selected_ai][-10:]
+                history = [{"role": m["role"], "content": m["content"]} for m in current_messages if
+                           m.get("character") == selected_ai][-10:]
             else:
                 history = [{"role": m["role"], "content": m["content"]} for m in current_messages][-10:]
 
@@ -502,15 +508,12 @@ if prompt := st.chat_input("输入你的问题..."):
                 final_display_text = re.sub(r'\n\s*\n', '\n\n', final_display_text).strip()
 
             response_placeholder.markdown(final_display_text)
-            current_messages.append({
-                "role": "assistant", "content": final_display_text,
-                "character": selected_ai if mode == "玩家模式 (NPC互动)" else "策划"
-            })
+            current_messages.append({"role": "assistant", "content": final_display_text,
+                                     "character": selected_ai if mode == "玩家模式 (NPC互动)" else "策划"})
             save_chat(st.session_state.current_chat_id, current_messages)
 
         except Exception as e:
             st.error(f"发生错误：{e}")
 
-    # 🚨 回复已保存，最后 rerun 刷新侧边栏进度条并让升阶段提示显示
     if aff_change != 0:
         st.rerun()
