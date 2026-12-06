@@ -77,3 +77,4 @@ streamlit run Streamlit.py
 
 - 本项目仅供学习交流，游戏数据版权归米哈游所有
 - API Key 通过环境变量注入，不提交到仓库
+> 开发中的问题与解决记录见 [CHANGELOG.md](CHANGELOG.md)
