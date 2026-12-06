@@ -12,7 +12,7 @@ from langgraph.prebuilt import ToolNode
 
 # ================= 路径 =================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_PATH = os.path.join(BASE_DIR, "..", "clean_message", "characters_clean_04.json")
+DATA_PATH = os.path.join(BASE_DIR, "characters_clean_04.json")
 CHROMA_PATH = os.path.join(BASE_DIR, "chroma_guides_db")
 
 
